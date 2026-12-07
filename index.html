@@ -11,7 +11,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:640px;margin:0 auto;padding:16px}
 h1{font-size:23px;margin:4px 0}h2{font-size:19px;margin:0 0 4px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}.card{border-left:6px solid var(--cc,var(--bd))}.t-in{--cc:#2e9a6e}.t-m{--cc:#d1495b}.t-r{--cc:#2f7fc1}.t-i{--cc:#c98a00}.t-z{--cc:#0f8b8d}.t-u{--cc:#7a5cc7}.t-g{--cc:#c2569a}a{color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}.card{border-left:6px solid var(--cc,var(--bd))}.t-in{--cc:#2e9a6e}.t-m{--cc:#d1495b}.t-r{--cc:#2f7fc1}.t-i{--cc:#c98a00}.t-z{--cc:#0f8b8d}.t-u{--cc:#7a5cc7}.t-g{--cc:#c2569a}a{color:var(--ac)}a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:8px;background:var(--ac);color:var(--on);font-weight:600;text-decoration:none}
 .sub{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:10px 0}
 label{display:block;font-weight:600;margin:12px 0 4px}
 .cb{display:flex;align-items:center;font-weight:400;margin:6px 0}
@@ -25,6 +25,8 @@ button.s{background:transparent;color:var(--ac)}button.d{background:transparent;
 .errbox{border:1px solid var(--er);border-radius:10px;padding:10px 14px;margin:12px 0;color:var(--er)}
 .bar{height:6px;background:var(--bd);border-radius:3px;margin:6px 0}.bar i{display:block;height:6px;border-radius:3px;background:var(--ac)}
 .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--bd)}.row b{text-align:right;white-space:nowrap}
+.trk{height:14px;background:var(--bd);border-radius:7px;overflow:hidden}.trk i{display:block;height:100%;border-radius:7px;background:var(--cc)}.g-ok{--cc:#2e9a6e}.g-mid{--cc:#c98a00}.g-low{--cc:#d1495b}.sv{margin:14px 0}.sv .top{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:6px}
+.v-ok{--cc:#2e9a6e}.v-mid{--cc:#c98a00}.v-low{--cc:#d1495b}.verdict{font-size:18px;font-weight:600;line-height:1.35;margin:8px 0}
 .grid{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}@media(max-width:480px){.grid{grid-template-columns:1fr}}
 </style></head><body><main id="app"></main>
 <script>
@@ -43,7 +45,7 @@ function nameOf(code){const L=['mandatory','reducible','irregular'];for(let i=0;
 function byCode(list,code){for(let i=0;i<list.length;i++){if(list[i].code===code)return list[i];}return null;}
 
 function fresh(){const irr={};DICTIONARIES.irregular.forEach(function(d){irr[d.code]={amount:'',type:d.type,incl:false,oneOff:false};});
-return{step:0,workers:null,inc1:'',inc2:'',incAdd:'',addStays:true,stab:'stable',mand:{},red:{},regSav:'',regSavGoals:'',totalSav:'',totalSavZ:false,irr:irr,horizon:3,savReserve:'',savReserveZ:false,risks:[],mainRisk:-1,savRisk:'',savRiskZ:false,goals:[],resetAsk:false};}
+return{step:0,expMode:'full',mandTotal:'',redTotal:'',irrMTotal:'',irrRTotal:'',workers:null,inc1:'',inc2:'',incAdd:'',addStays:true,stab:'stable',mand:{},red:{},regSav:'',regSavGoals:'',totalSav:'',totalSavZ:false,irr:irr,horizon:3,savReserve:'',savReserveZ:false,risks:[],mainRisk:-1,savRisk:'',savRiskZ:false,goals:[],resetAsk:false};}
 let state=fresh();
 
 /* ---------- ввод и форматирование ---------- */
@@ -60,8 +62,8 @@ function mo(n){return n.toFixed(1).replace('.',',')+' мес.';}
 /* ---------- расчёты ---------- */
 function sumObj(o){let s=0;for(const k in o)s+=N(o[k]);return s;}
 function calculateIncome(){const w=state.workers||0;let t=N(state.incAdd);if(w>=1)t+=N(state.inc1);if(w>=2)t+=N(state.inc2);return t;}
-function calculateMonthlyExpenses(){const m=sumObj(state.mand),r=sumObj(state.red);return{mand:m,red:r,all:m+r};}
-function calculateIrregular(){const r={mand:0,red:0,counted:0,skipped:0};for(const k in state.irr){const e=state.irr[k],a=N(e.amount);if(!a)continue;const m=a/12;if(e.incl||e.oneOff){r.skipped+=m;continue;}r.counted+=m;if(e.type==='M')r.mand+=m;else r.red+=m;}return r;}
+function calculateMonthlyExpenses(){const sh=state.expMode==='short',m=sh?N(state.mandTotal):sumObj(state.mand),r=sh?N(state.redTotal):sumObj(state.red);return{mand:m,red:r,all:m+r};}
+function calculateIrregular(){const r={mand:0,red:0,counted:0,skipped:0};if(state.expMode==='short'){r.mand=N(state.irrMTotal)/12;r.red=N(state.irrRTotal)/12;r.counted=r.mand+r.red;return r;}for(const k in state.irr){const e=state.irr[k],a=N(e.amount);if(!a)continue;const m=a/12;if(e.incl||e.oneOff){r.skipped+=m;continue;}r.counted+=m;if(e.type==='M')r.mand+=m;else r.red+=m;}return r;}
 function calculateGoals(){const items=[];let total=0;state.goals.forEach(function(g){const amt=N(g.amount),sv=T(g,'saved'),m=parseFloat(g.months),ok=Number.isInteger(m)&&m>=1&&m<=600,due=!!g.due;let c=0;if(!due&&ok)c=Math.max(0,amt-sv)/m;if(due||ok)total+=c;items.push({g:g,amt:amt,sv:sv,m:m,due:due,valid:due||ok,contrib:c,rem:Math.max(0,amt-sv),surplus:Math.max(0,sv-amt)});});return{items:items,total:total};}
 function calculateBudgetReconciliation(){const inc=calculateIncome(),me=calculateMonthlyExpenses(),ir=calculateIrregular(),rs=0,g=calculateGoals();const all=me.all+ir.counted,un=inc-all-rs,add=g.total;return{inc:inc,me:me,ir:ir,rs:rs,all:all,un:un,add:add,free:un-add};}
 function calculateIncomeReserve(){const me=calculateMonthlyExpenses(),ir=calculateIrregular(),h=state.horizon,sv=T(state,'savReserve');const minB=me.mand+ir.mand,comB=minB+me.red+ir.red;return{minB:minB,comB:comB,h:h,minT:minB*h,comT:comB*h,sv:sv,minD:Math.max(0,minB*h-sv),comD:Math.max(0,comB*h-sv),minC:minB>0?sv/minB:0,comC:comB>0?sv/comB:0};}
@@ -72,17 +74,17 @@ else if(w===1&&a>0&&state.addStays){sc('Если пропадёт зарплат
 return out;}
 function calculateEmergencyReserve(){const r=state.risks[state.mainRisk];if(!r)return null;const t=N(r.amount),sv=T(state,'savRisk'),c=byCode(DICTIONARIES.risks,r.cat);return{cat:c?c.name:'',desc:r.desc,t:t,sv:sv,d:Math.max(0,t-sv)};}
 function softGaps(){const g=[];if(tri(state,'savReserve')===null)g.push('сколько отложено на случай потери дохода');if(state.risks.length&&tri(state,'savRisk')===null)g.push('сколько отложено на непредвиденное');state.goals.forEach(function(x){if(tri(x,'saved')===null)g.push('сколько отложено на цель «'+goalName(x)+'»');});return g;}
-function overlaps(g){const out=[];(OVERLAP[g.cat]||[]).forEach(function(c){const a=N(state.mand[c])+N(state.red[c])+(state.irr[c]?N(state.irr[c].amount):0);if(a>0)out.push('Похоже, это уже учтено в тратах «'+nameOf(c)+'». Если это одни и те же деньги, удалите эту цель.');});return out;}
+function overlaps(g){const out=[];if(state.expMode==='short')return out;(OVERLAP[g.cat]||[]).forEach(function(c){const a=N(state.mand[c])+N(state.red[c])+(state.irr[c]?N(state.irr[c].amount):0);if(a>0)out.push('Похоже, это уже учтено в тратах «'+nameOf(c)+'». Если это одни и те же деньги, удалите эту цель.');});return out;}
 
 /* ---------- проверки ---------- */
 function mErr(e,label,v){if(Number.isNaN(parse(v)))e.push(label+': введите неотрицательное число (до 1 000 000 000), например 45 000 или 45000,50.');}
 function validateStep(s){const e=[];
 if(s===0){if(state.workers===null)e.push('Выберите количество работающих взрослых.');mErr(e,'Доход первого',state.inc1);mErr(e,'Доход второго',state.inc2);mErr(e,'Дополнительные доходы',state.incAdd);if(!e.length&&calculateIncome()<=0)e.push('Укажите хотя бы один доход больше нуля.');}
-if(s===1){DICTIONARIES.mandatory.forEach(function(d){mErr(e,d.name,state.mand[d.code]);});DICTIONARIES.reducible.forEach(function(d){mErr(e,d.name,state.red[d.code]);});if(!e.length&&sumObj(state.mand)<=0)e.push('Укажите хотя бы один обязательный расход.');}
-if(s===2){DICTIONARIES.irregular.forEach(function(d){mErr(e,d.name,state.irr[d.code].amount);});}
-if(s===3)mErr(e,'Накопления на резерв',state.savReserve);
-if(s===4){state.risks.forEach(function(r,i){mErr(e,'Случай '+(i+1),r.amount);if(!(N(r.amount)>0))e.push('Случай '+(i+1)+': укажите сумму больше нуля.');});if(state.risks.length&&state.mainRisk<0)e.push('Отметьте самый важный случай.');mErr(e,'Накопления на риск',state.savRisk);}
-if(s===5){state.goals.forEach(function(g,i){const p='Цель '+(i+1)+': ';mErr(e,p+'сумма',g.amount);mErr(e,p+'накоплено',g.saved);if(!(N(g.amount)>0))e.push(p+'укажите сумму больше нуля.');const m=parseFloat(g.months);if(!g.due&&!(Number.isInteger(m)&&m>=1&&m<=600))e.push(p+'введите целое число месяцев от 1 до 600 или отметьте, что цель уже наступила.');});
+if(s===1){if(state.expMode==='short'){mErr(e,'Обязательные траты',state.mandTotal);mErr(e,'Необязательные траты',state.redTotal);mErr(e,'Обязательные редкие траты за год',state.irrMTotal);mErr(e,'Остальные редкие траты за год',state.irrRTotal);if(!e.length&&N(state.mandTotal)<=0)e.push('Укажите обязательные траты.');}
+else{DICTIONARIES.mandatory.forEach(function(d){mErr(e,d.name,state.mand[d.code]);});DICTIONARIES.reducible.forEach(function(d){mErr(e,d.name,state.red[d.code]);});DICTIONARIES.irregular.forEach(function(d){mErr(e,d.name,state.irr[d.code].amount);});if(!e.length&&sumObj(state.mand)<=0)e.push('Укажите хотя бы один обязательный расход.');}}
+if(s===2)mErr(e,'Накопления на резерв',state.savReserve);
+if(s===3){state.risks.forEach(function(r,i){mErr(e,'Случай '+(i+1),r.amount);if(!(N(r.amount)>0))e.push('Случай '+(i+1)+': укажите сумму больше нуля.');});if(state.risks.length&&state.mainRisk<0)e.push('Отметьте самый важный случай.');mErr(e,'Накопления на риск',state.savRisk);}
+if(s===4){state.goals.forEach(function(g,i){const p='Цель '+(i+1)+': ';mErr(e,p+'сумма',g.amount);mErr(e,p+'накоплено',g.saved);if(!(N(g.amount)>0))e.push(p+'укажите сумму больше нуля.');const m=parseFloat(g.months);if(!g.due&&!(Number.isInteger(m)&&m>=1&&m<=600))e.push(p+'введите целое число месяцев от 1 до 600 или отметьте, что цель уже наступила.');});
 ;}
 return e;}
 
@@ -98,13 +100,14 @@ function check(label,obj,key,after){const c=h('input',{type:'checkbox'});c.check
 function select(label,list,val,on){const id='f'+(++uid);const s=h('select',{id:id},[h('option',{value:''},['Выберите…'])].concat(list.map(function(d){return h('option',{value:d.code},[d.name]);})));s.value=val===null||val===undefined?'':String(val);s.addEventListener('change',function(){on(s.value);});return h('div',null,[h('label',{for:id},[label]),s]);}
 function text(label,obj,key,after){const id='f'+(++uid);const i=h('input',{id:id,type:'text',maxlength:'80',value:obj[key]||''});i.addEventListener('input',function(){obj[key]=i.value;if(after)after();});return h('div',null,[h('label',{for:id},[label]),i]);}
 
-const STEPS=[stepIncome,stepExpenses,stepReconcile,stepReserve,stepRisks,stepGoals,renderResults];
-function render(errs){root.textContent='';const s=state.step;root.appendChild(h('h1',null,['Финансовая защита семьи']));
-if(s<6){root.appendChild(h('div',{class:'hint'},['Шаг '+(s+1)+' из 7']));root.appendChild(h('div',{class:'bar'},[h('i',{style:'width:'+((s+1)/7*100)+'%'})]));}
+const STEPS=[stepIncome,stepExpenses,stepReserve,stepRisks,stepGoals,renderResults];
+let shownStep=-1;
+function render(errs){const y=window.scrollY||0;root.textContent='';const s=state.step;const toTop=s!==shownStep||!!(errs&&errs.length);shownStep=s;root.appendChild(h('h1',null,['Финансовая защита семьи']));
+if(s<5){root.appendChild(h('div',{class:'hint'},['Шаг '+(s+1)+' из 6']));root.appendChild(h('div',{class:'bar'},[h('i',{style:'width:'+((s+1)/6*100)+'%'})]));}
 if(errs&&errs.length)root.appendChild(h('div',{class:'errbox',role:'alert'},errs.map(function(m){return h('div',null,[m]);})));
 STEPS[s]();
-if(s<6)root.appendChild(h('div',{class:'nav'},[s>0?h('button',{class:'s',onclick:function(){state.step--;render();}},['Назад']):null,h('button',{onclick:next},[s===5?'Показать итог':'Далее'])]));
-root.appendChild(h('p',{class:'hint'},['Это простая самопроверка, а не финансовый или юридический совет.']));window.scrollTo(0,0);}
+if(s<5)root.appendChild(h('div',{class:'nav'},[s>0?h('button',{class:'s',onclick:function(){state.step--;render();}},['Назад']):null,h('button',{onclick:next},[s===4?'Показать итог':'Далее'])]));
+root.appendChild(h('p',{class:'hint'},['Это простая самопроверка, а не финансовый или юридический совет.']));window.scrollTo(0,toTop?0:y);}
 function next(){const e=validateStep(state.step);if(e.length)render(e);else{state.step++;render();}}
 
 function stepIncome(){
@@ -117,19 +120,36 @@ money('Подработки и прочие доходы, ₽ в месяц (е�
 check('Подработки и прочие доходы останутся, если пропадёт зарплата',state,'addStays'),
 select('Насколько стабилен доход',DICTIONARIES.stability,state.stab,function(v){state.stab=v||'stable';})]);}
 
-function groupCard(title,why,list,obj,subRef){const box=h('div');const sub=h('div',{class:'hint'});function upd(){sub.textContent='Итого в месяц: '+fmt(sumObj(obj));}
-const g=h('div',{class:'grid'},list.map(function(d){return money(d.name,obj,d.code,d.hint,upd);}));upd();card(title,why,[g,sub]);}
+function groupCard(title,why,list,obj,onChange){const sub=h('div',{class:'hint'});function show(){sub.textContent='Итого в месяц: '+fmt(sumObj(obj));}
+function upd(){show();if(onChange)onChange();}
+const g=h('div',{class:'grid'},list.map(function(d){return money(d.name,obj,d.code,d.hint,upd);}));show();card(title,why,[g,sub]);}
+function setExpMode(m){if(m===state.expMode)return;
+if(m==='short'){let im=0,ir=0;for(const k in state.irr){const e=state.irr[k];if(e.type==='M')im+=N(e.amount);else ir+=N(e.amount);}
+const put=function(key,v){if(v>0&&String(state[key]||'').trim()==='')state[key]=nf.format(Math.round(v)).replace(/[\u00a0\u202f]/g,' ');};
+put('mandTotal',sumObj(state.mand));put('redTotal',sumObj(state.red));put('irrMTotal',im);put('irrRTotal',ir);}
+state.expMode=m;render();}
 function stepExpenses(){
-groupCard('Траты, без которых не обойтись','Еда, жильё, платежи по кредитам. Сколько уходит в месяц.',DICTIONARIES.mandatory,state.mand);
-groupCard('Траты, от которых можно отказаться','Кафе, развлечения, подписки. Если какой-то траты нет, оставьте поле пустым.',DICTIONARIES.reducible,state.red);}
-
-function stepReconcile(){const box=h('div');function upd(){const r=calculateBudgetReconciliation();box.textContent='';box.appendChild(row('Доход семьи в месяц',fmt(r.inc)));box.appendChild(row('Уходит на траты в месяц',fmt(r.all)));box.appendChild(row(r.un<0?'Не хватает до конца месяца':'Остаётся в месяц',fmt(Math.abs(r.un))));box.appendChild(h('p',{class:r.un<0?'err':'hint'},[r.un<0?'Траты больше дохода. Проверьте введённые суммы.':'Реальный остаток может оказаться меньше: в расчёт попало только то, что вы вписали.']));}
-const list=h('div');DICTIONARIES.irregular.forEach(function(d){const e=state.irr[d.code];const extra=h('div');
-function showExtra(){extra.style.display=N(e.amount)>0?'':'none';}
-
-list.appendChild(h('div',{class:'sub'},[money(d.name+', ₽ за год',e,'amount',null,function(){showExtra();upd();}),extra]));showExtra();});
-card('Редкие траты за последний год','Налоги, страховки, обслуживание машины, подарки: то, что повторяется каждый год. Впишите, сколько потратили за 12 месяцев. Разовые траты, которые не повторятся, и суммы, уже указанные в ежемесячных тратах выше, не вписывайте.',[list]);
-card('Куда уходят деньги',null,[box]);upd();}
+const box=h('div');const short=state.expMode==='short';
+function sum(){const r=calculateBudgetReconciliation();box.textContent='';
+box.appendChild(row('Доход семьи в месяц',fmt(r.inc)));
+box.appendChild(row('Обязательные траты',fmt(r.me.mand)));
+box.appendChild(row('Траты, от которых можно отказаться',fmt(r.me.red)));
+if(r.ir.counted>0)box.appendChild(row('Редкие траты, в среднем за месяц',fmt(r.ir.counted)));
+box.appendChild(row(r.un<0?'Не хватает до конца месяца':'Остаётся в месяц',fmt(Math.abs(r.un))));
+box.appendChild(h('p',{class:r.un<0?'err':'hint'},[r.un<0?'Траты больше дохода. Проверьте введённые суммы.':'Реальный остаток может оказаться меньше: в расчёт попало только то, что вы вписали.']));}
+const modes=h('div');[['full','Подробно, по категориям'],['short','Кратко, четырьмя суммами']].forEach(function(m){const rd=h('input',{type:'radio',name:'expmode'});rd.checked=state.expMode===m[0];rd.addEventListener('change',function(){setExpMode(m[0]);});modes.appendChild(h('label',{class:'cb'},[rd,m[1]]));});
+card('Как удобнее заполнить траты?','Подробный ввод точнее. Кратко быстрее: достаточно приблизительных сумм.',[modes]);
+if(short){
+card('Траты, без которых не обойтись','Жильё, еда, здоровье, транспорт, связь, дети, платежи по кредитам. Сколько уходит в месяц всего.',[money('Обязательные траты, ₽ в месяц',state,'mandTotal',null,sum)]);
+card('Траты, от которых можно отказаться','Кафе, развлечения, подписки, отдых, покупки. Если таких трат нет, оставьте поле пустым.',[money('Необязательные траты, ₽ в месяц',state,'redTotal',null,sum)]);
+card('Редкие траты за последний год','Что повторяется каждый год. Впишите, сколько потратили за 12 месяцев. Разовые траты, которые не повторятся, и суммы из ежемесячных трат выше не вписывайте.',[money('Обязательные редкие траты, ₽ за год',state,'irrMTotal','Налоги, страховка и обслуживание машины, обслуживание жилья, плановое лечение.',sum),money('Остальные редкие траты, ₽ за год',state,'irrRTotal','Ремонт, сезонная одежда, учёба детей, подарки, другие страховки, замена техники.',sum)]);
+}else{
+groupCard('Траты, без которых не обойтись','Еда, жильё, платежи по кредитам. Сколько уходит в месяц.',DICTIONARIES.mandatory,state.mand,sum);
+groupCard('Траты, от которых можно отказаться','Кафе, развлечения, подписки. Если какой-то траты нет, оставьте поле пустым.',DICTIONARIES.reducible,state.red,sum);
+const list=h('div');DICTIONARIES.irregular.forEach(function(d){const e=state.irr[d.code];
+list.appendChild(h('div',{class:'sub'},[money(d.name+', ₽ за год',e,'amount',null,sum)]));});
+card('Редкие траты за последний год','Налоги, страховки, обслуживание машины, подарки: то, что повторяется каждый год. Впишите, сколько потратили за 12 месяцев. Разовые траты, которые не повторятся, и суммы, уже указанные в ежемесячных тратах выше, не вписывайте.',[list]);}
+card('Куда уходят деньги','Итог обновляется по мере ввода.',[box]);sum();}
 
 function stepReserve(){const box=h('div');function upd(){const r=calculateIncomeReserve();box.textContent='';box.appendChild(keyBox('Нужный запас',fmt(r.minT),'на '+r.h+' '+monthsWord(r.h)+' самых необходимых трат ('+fmt(r.minB)+' в месяц)'));box.appendChild(row('Уже отложено',fmt(r.sv)));box.appendChild(row('Не хватает',lack(r.minD)));box.appendChild(h('p',{class:'hint'},['Если не сокращать траты вообще, на эти месяцы понадобится '+fmt(r.comT)+'. Уже отложено '+fmt(r.sv)+', не хватает '+lack(r.comD)+'.']));calculateSingleIncomeScenarios().forEach(function(x){box.appendChild(scenarioBox(x));});}
 const hs=h('div');DICTIONARIES.horizons.forEach(function(d){const rd=h('input',{type:'radio',name:'hz'});rd.checked=state.horizon===Number(d.code);rd.addEventListener('change',function(){state.horizon=Number(d.code);upd();});hs.appendChild(h('label',{class:'cb'},[rd,d.name]));});
@@ -153,23 +173,42 @@ const ci=check('Деньги нужны уже сейчас',g,'due',upd);
 list.appendChild(h('div',{class:'sub'},[select('На что копите',DICTIONARIES.goals,g.cat,function(v){g.cat=v||'OTHER_GOAL';upd();}),money('Сколько нужно всего, ₽',g,'amount',null,upd),(function(){const d=money('Через сколько месяцев нужна сумма',g,'months',null,upd);d.querySelector('input').setAttribute('inputmode','numeric');return d;})(),tri3('Сколько уже отложено, ₽',g,'saved','Не повторяйте деньги, уже указанные выше.',upd),ci,info,ov,h('button',{class:'d',onclick:function(){state.goals.splice(i,1);render();}},['Удалить'])]));upd();});
 card('Будущие траты и цели','Отпуск, лечение, ремонт, обучение: всё, что вы уже планируете. Цели можно не добавлять. Считаем в сегодняшних ценах, без инфляции.',[list,h('button',{class:'s',onclick:function(){state.goals.push({cat:'OTHER_GOAL',amount:'',months:'',saved:'',savedZ:false,due:false});render();}},['Добавить цель'])]);}
 
+function plMonths(n){const a=n%10,b=n%100;if(a===1&&b!==11)return'месяц';if(a>=2&&a<=4&&(b<12||b>14))return'месяца';return'месяцев';}
+const OKAT=0.95;
+function savBar(label,saved,target,extra){const ratio=target>0?saved/target:0;const pct=Math.min(100,Math.floor(ratio*100));const lvl=ratio>=OKAT?'ok':(ratio>=0.5?'mid':'low');const ico=lvl==='ok'?'🟢':(lvl==='mid'?'🟡':'🔴');
+return h('div',{class:'sv'},[h('div',{class:'top'},[h('span',null,[label]),h('span',null,[ico+' '+pct+'%'])]),h('div',{class:'trk g-'+lvl,role:'progressbar','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pct)},[h('i',{style:'width:'+pct+'%'})]),h('div',{class:'hint'},['Отложено '+fmt(saved)+' из '+fmt(target)+(saved>target?' (больше нужного)':'')]),extra?h('div',{class:'hint'},[extra]):null]);}
+
 function renderResults(){
-for(let s=0;s<=5;s++){const e=validateStep(s);if(e.length){state.step=s;render(e);return;}}
-const r=calculateIncomeReserve(),b=calculateBudgetReconciliation(),em=calculateEmergencyReserve(),g=calculateGoals(),gaps=softGaps(),sc=calculateSingleIncomeScenarios();
+for(let s=0;s<=4;s++){const e=validateStep(s);if(e.length){state.step=s;render(e);return;}}
+const r=calculateIncomeReserve(),b=calculateBudgetReconciliation(),em=calculateEmergencyReserve(),g=calculateGoals(),gaps=softGaps();
+const missing=r.minD>0,ratio=r.h>0?r.minC/r.h:0,lvl=ratio>=OKAT?'ok':(ratio>=0.5?'mid':'low');
+const kids=[h('h2',null,[lvl==='ok'?'🟢 Запас в норме':(lvl==='mid'?'🟡 Запас неполный':'🔴 Запас пока мал')])];
+const cov=r.minC.toFixed(1).replace('.',',');
+kids.push(h('p',{class:'verdict'},[missing
+?(r.sv>0?'Запаса хватит на '+cov+' из '+r.h+' мес. самых необходимых трат. Не хватает '+fmt(r.minD)+'.':'Пока ничего не отложено. Чтобы покрыть '+r.h+' '+monthsWord(r.h)+' самых необходимых трат, не хватает '+fmt(r.minD)+'.')
+:'Запаса хватит на '+cov+' мес. самых необходимых трат. Цель на '+r.h+' '+monthsWord(r.h)+' достигнута.']));
+if(missing){const free=b.free;
+if(b.un<=0)kids.push(h('p',{class:'err'},['Сейчас траты не меньше дохода, поэтому откладывать нечего. Сначала стоит найти, где можно сократить траты.']));
+else if(free<=0)kids.push(h('p',{class:'warn'},['Весь остаток уходит на цели. Чтобы копить запас, увеличьте сроки целей или сократите траты.']));
+else{const n=Math.ceil(r.minD/free);
+kids.push(h('p',null,[n>120
+?'При таком остатке ('+fmt(free)+' в месяц) запас копился бы больше 10 лет. Стоит увеличить остаток или сократить траты.'
+:'Если откладывать весь свободный остаток ('+fmt(free)+' в месяц'+(g.items.length?', после взносов на цели':'')+'), недостающее соберётся примерно за '+n+' '+plMonths(n)+'.']));}}
+kids.push(h('p',{class:'hint'},['Накопления: сколько уже отложено от нужной суммы. 🟢 собрано (от 95%), 🟡 больше половины, 🔴 меньше половины.']));
+kids.push(savBar('Запас на случай потери дохода',r.sv,r.minT));
+if(em&&em.t>0)kids.push(savBar('Непредвиденное: '+(em.cat||'случай').split(' (')[0],em.sv,em.t));
+g.items.forEach(function(x){if(!(x.amt>0))return;
+let extra=null;if(x.due){if(x.rem>0)extra='Деньги нужны уже сейчас, осталось собрать '+fmt(x.rem)+'.';}else if(x.valid&&x.contrib>0)extra='Нужно откладывать по '+fmt(x.contrib)+' в месяц.';
+kids.push(savBar('Цель: '+goalName(x.g),x.sv,x.amt,extra));});
+if(!missing){if(b.un<0)kids.push(h('p',{class:'err'},['Траты больше дохода. Проверьте введённые суммы или сократите траты.']));
+else if(g.items.length&&b.free<0)kids.push(h('p',{class:'err'},['Свободных денег не хватает на все цели: нужно откладывать '+fmt(b.add)+' в месяц, остаётся '+fmt(b.un)+'. Увеличьте сроки или сократите траты.']));}
+if(gaps.length)kids.push(h('p',{class:'warn'},['Вы не указали: '+gaps.join('; ')+'. Поэтому итог ориентировочный.']));
+let ov=0;state.goals.forEach(function(x){ov+=overlaps(x).length;});if(ov)kids.push(h('p',{class:'warn'},['Возможно, часть целей уже учтена в ваших тратах. Проверьте подсказки на шаге 5.']));
+kids.push(h('p',{class:'hint'},['Остаток ориентировочный: в расчёт попало только то, что вы вписали.']));
 root.appendChild(h('h2',null,['Ваш итог']));
-card('Если пропадёт доход',null,[keyBox('Нужный запас',fmt(r.minT),'на '+r.h+' '+monthsWord(r.h)+' самых необходимых трат'),row('Уже отложено',fmt(r.sv)),row('Не хватает',lack(r.minD))].concat(sc.map(scenarioBox)));
-card('Если случится непредвиденное',null,em?[keyBox('Нужный запас',fmt(em.t),em.cat),row('Уже отложено',fmt(em.sv)),row('Не хватает',lack(em.d))]:[h('p',{class:'hint'},['Вы не указали такой случай. Вернитесь на шаг 5, если хотите его посчитать.'])]);
-const gk=g.items.map(function(x){return row(goalName(x.g),x.due?'осталось '+fmt(x.rem):fmt(x.contrib)+' в месяц');});
-if(!gk.length)gk.push(h('p',{class:'hint'},['Цели не добавлены.']));else gk.push(row('Всего на цели',fmt(g.total)+' в месяц'));
-card('Будущие траты и цели',null,gk);
-const ex=[row(b.un<0?'Не хватает до конца месяца':'После всех трат остаётся',fmt(Math.abs(b.un)))];
-if(g.items.length){ex.push(row('На цели нужно откладывать',fmt(b.add)+' в месяц'));ex.push(h('p',{class:b.free<0?'err':'hint'},[b.free<0?'Свободных денег не хватает на все цели. Попробуйте увеличить сроки или сократить траты.':'Свободных денег хватает на все цели.']));}
-else if(b.un<0)ex.push(h('p',{class:'err'},['Траты больше дохода. Стоит проверить суммы или сократить траты.']));
-if(gaps.length)ex.push(h('p',{class:'warn'},['Вы не указали: '+gaps.join('; ')+'. Поэтому итог ориентировочный.']));
-let ov=0;state.goals.forEach(function(x){ov+=overlaps(x).length;});if(ov)ex.push(h('p',{class:'warn'},['Возможно, часть целей уже учтена в ваших тратах. Проверьте подсказки на шаге 6.']));
-card('Что остаётся от дохода',null,ex);
-card('Хотите понять, с чего начать?',null,[h('p',null,['На личной консультации разберём ваши цифры и определим первые шаги к финансовой защите семьи.']),h('p',null,[CONSULT.name]),CONSULT.vk?h('a',{href:CONSULT.vk,target:'_blank',rel:'noopener noreferrer'},['Написать во ВКонтакте']):null]);
-root.appendChild(h('div',{class:'nav'},[h('button',{class:'s',onclick:function(){state.step=5;render();}},['Назад к целям']),state.resetAsk?h('button',{class:'d',onclick:resetApplication},['Да, удалить данные']):h('button',{class:'d',onclick:function(){state.resetAsk=true;render();}},['Начать заново'])]));
+root.appendChild(h('div',{class:'card v-'+lvl},kids));
+card('Хотите понять, с чего начать?',null,[h('p',null,['На личной консультации разберём ваши цифры и составим план первых шагов к финансовой защите семьи.']),h('p',null,[CONSULT.name]),CONSULT.vk?h('a',{class:'btn',href:CONSULT.vk,target:'_blank',rel:'noopener noreferrer'},['Написать во ВКонтакте']):null]);
+root.appendChild(h('div',{class:'nav'},[h('button',{class:'s',onclick:function(){state.step=4;render();}},['Назад к целям']),state.resetAsk?h('button',{class:'d',onclick:resetApplication},['Да, удалить данные']):h('button',{class:'d',onclick:function(){state.resetAsk=true;render();}},['Начать заново'])]));
 if(state.resetAsk)root.appendChild(h('p',{class:'err',role:'alert'},['Все введённые данные будут удалены. ',h('a',{href:'#',onclick:function(e){e.preventDefault();state.resetAsk=false;render();}},['Отмена'])]));}
 function resetApplication(){state=fresh();render();}
 render();
