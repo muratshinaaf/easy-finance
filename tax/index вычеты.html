@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор налоговых вычетов за 2023–2025 годы</title>
+<style>
+:root{--bg:#f4f7f6;--ink:#1b2a29;--mut:#5d6f6d;--line:#d3dedc;--acc:#0e6b61;--accbg:#e1f0ed;--warn:#9a5b12;--err:#a32b2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700;line-height:1.2}
+h1{font-size:28px;margin:8px 0}
+h2{font-size:20px;margin:0 0 10px}
+.lead{color:var(--mut);margin:0 0 20px}
+section{border-top:1px solid var(--line);padding:18px 0}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 0}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:4px}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
+button:hover{background:var(--accbg)}
+button.main{background:var(--acc);color:#fff;width:100%;margin:8px 0 20px}
+button.main:hover{background:#0b574f}
+:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+.seg button.on{background:var(--acc);color:#fff}
+.row{display:grid;gap:6px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.row input,.row select{margin:0}
+.row .h{font-size:13px;color:var(--mut);min-height:0}
+.row .x{border-color:var(--line);color:var(--mut);min-height:36px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ex{padding-left:18px;color:var(--mut);font-size:14px}
+.g{padding:12px 0;border-top:1px solid var(--line)}
+.gh,.li,.tot{display:flex;justify-content:space-between;gap:12px}
+.gh span{font-family:Georgia,serif;font-size:20px;color:var(--acc);font-weight:700}
+.li{font-size:14px;padding:2px 0}
+.sm{font-size:14px;color:var(--mut)}
+.nt{margin:6px 0 0;font-size:14px;color:var(--warn)}
+.err{color:var(--err)}
+.tot{align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;margin-top:4px}
+.tot b{font-family:Georgia,serif;font-size:28px;color:var(--acc)}
+.btns{display:flex;gap:8px;margin-top:12px}.btns button{flex:1}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--mut)}
+footer a{color:var(--acc)}
+body.kb main{padding-bottom:55vh}
+@media print{.noprint{display:none}}
+.family-note{background:var(--accbg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0 20px;font-size:14px}.family-note p{margin:6px 0}.family-note a{color:var(--acc)}
+.consult-cta{margin:22px 0;padding:24px 20px;background:#0e6b61;color:#fff;border-radius:14px;text-align:center;box-shadow:0 6px 18px #0e6b6120}
+.consult-cta h2{font-size:23px;margin:0 0 10px;color:#fff}
+.consult-cta p{margin:0 0 16px;font-size:15px;line-height:1.55}
+.consult-cta .cta-button{display:block;background:#fff;color:#0b574f;border-radius:8px;padding:13px 16px;font-weight:700;text-decoration:none;min-height:44px}
+.consult-cta .cta-button:hover{background:#e1f0ed}
+</style>
+</head>
+<body>
+<main>
+<h1>Какие налоговые вычеты вам положены</h1>
+<p class="lead">Выберите год, добавьте расходы со своими названиями и нажмите «Рассчитать». Вычет можно заявить за три последних года.</p>
+
+<section class="noprint">
+<h2>Год и доход</h2>
+<div class="seg" id="years"></div>
+<label>Доход за год <strong>ДО НАЛОГОВ</strong>, ₽<input id="inc" inputmode="numeric" placeholder="Например, 1000000"></label>
+<p class="sm">Укажите начисленный доход до удержания НДФЛ, к которому применяются налоговые вычеты, а не сумму на руки. Вычеты уменьшают только доходы из основной налоговой базы: зарплату, аренду, продажу имущества (кроме ценных бумаг). Дивиденды и доходы от операций с ценными бумагами не включайте. Проценты по вкладам включайте только за 2023 и 2024 годы, с 2025 года их включать не нужно.</p>
+<label>НДФЛ, уплаченный за год, ₽ (необязательно, если знаете точно)<input id="paid" inputmode="numeric"></label>
+</section>
+
+<section class="noprint">
+<h2>Расходы</h2>
+<div id="rows"></div>
+<button type="button" id="add">Добавить расход</button>
+</section>
+
+<section class="noprint">
+<h2>Имущественные вычеты (жильё)</h2>
+<div class="two">
+<label>Полная стоимость покупки жилья, ₽<input id="pp" inputmode="numeric"></label>
+<label>Уплаченные проценты по ипотеке за все годы, ₽<input id="pi" inputmode="numeric"></label>
+<label>Сумма вычета за покупку, использованная ранее, ₽<input id="pu" inputmode="numeric" placeholder="0"></label>
+<label>Сумма вычета за проценты, использованная ранее, ₽<input id="pv" inputmode="numeric" placeholder="0"></label>
+</div>
+<p class="sm">Если ранее получали имущественный вычет, укажите сумму расходов, с которой уже получили вычет, а не сумму возвращённого налога. Если вычет ещё не получали, оставьте поля равными нулю. Лимиты: 2 000 000 ₽ на покупку и 3 000 000 ₽ на проценты.</p>
+</section>
+
+<section class="noprint">
+<h2>Дети</h2>
+<div class="two">
+<label>Сколько детей<select id="kn"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Средний доход в месяц до вычета НДФЛ, ₽<input id="kav" inputmode="numeric" placeholder="Сумма до налогов"></label>
+</div>
+<p class="sm">Указывайте доход до удержания налога, то есть сумму «на бумаге». По ней считается, в каком месяце будет превышен порог вычета.</p>
+</section>
+
+<button type="button" class="main noprint" id="go">Рассчитать</button>
+<div id="out" hidden></div>
+
+<aside class="family-note"><strong>Можно ли вернуть больше всей семьёй?</strong><p>Если у вас не хватает НДФЛ или исчерпан лимит, проверьте право на вычет у других членов семьи. Супруги вправе заявить вычеты на лечение и обучение (своё и детей) независимо от того, кто из них платил (письмо ФНС от 03.07.2026 № БС-36-11/5613@); работающий брат или сестра может заявить вычет за оплаченное им очное обучение брата или сестры до 24 лет. Родители могут распределять расходы на обучение ребёнка в пределах общего лимита на ребёнка.</p><p>Рассчитайте возврат отдельно для каждого налогоплательщика за тот же год, учитывая его доход, НДФЛ, право на вычет и подтверждающие документы. Не включайте одну и ту же сумму расходов дважды. Автоматическая оптимизация в этом калькуляторе действует только для одного налогоплательщика.</p><p><a href="https://www.nalog.gov.ru/rn31/news/activities_fts/16642393/" target="_blank" rel="noopener noreferrer">Разъяснение ФНС для супругов</a> · <a href="https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/nalog_vichet/soc_nv/soc_nv_ob/" target="_blank" rel="noopener noreferrer">Правила вычета за обучение</a></p></aside>
+<aside id="cta" class="consult-cta noprint" aria-label="Персональная консультация" hidden></aside>
+<footer>
+<p>Расчёт ориентировочный и не заменяет консультацию налогового специалиста. Проверьте правила на nalog.gov.ru. Данные никуда не отправляются.</p>
+
+</footer>
+</main>
+
+<script>
+const SHOW_CTA=true,CTA_URL="https://vk.ru/aliya.muratshina";
+const $=s=>document.querySelector(s),num=v=>+String(v).replace(/\D/g,'')||0,
+fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',
+esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ALL=[2023,2024,2025];
+/* Правила по годам. После выбора года расчёт читает только R[Y] */
+const R={
+2023:{lim:12e4,kid:5e4,sav:0,thr:35e4,K:[1400,1400,3000],b:[[5e6,.13],[Infinity,.15]]},
+2024:{lim:15e4,kid:11e4,sav:4e5,thr:35e4,K:[1400,1400,3000],b:[[5e6,.13],[Infinity,.15]]},
+2025:{lim:15e4,kid:11e4,sav:4e5,thr:45e4,K:[1400,2800,6000],b:[[2.4e6,.13],[5e6,.15],[2e7,.18],[5e7,.2],[Infinity,.22]]}};
+const W={self:'Я',spouse:'Супруг(а)',parent:'Родитель',child18:'Ребёнок до 18 лет',child:'Ребёнок',sib:'Брат или сестра',k1:'Ребёнок 1',k2:'Ребёнок 2',k3:'Ребёнок 3',k4:'Ребёнок 4'};
+const S1=['self','spouse','parent','child18'],S2=['self','spouse','parent','child'];
+/* g: A общий лимит, B без лимита, C обучение детей, D благотворительность, S сбережения, N НПО, AS по выбору */
+const T=[
+{id:'lech',n:'Лечение и лекарства',g:'A',y:ALL,w:S1},
+{id:'dorog',n:'Дорогостоящее лечение',g:'B',y:ALL,w:S1,h:'Только по перечню Правительства, без лимита'},
+{id:'dms',n:'ДМС (добровольное медицинское страхование)',g:'A',y:ALL,w:S1},
+{id:'esel',n:'Своё обучение',g:'A',y:ALL,w:['self']},
+{id:'esib',n:'Обучение брата или сестры',g:'A',y:ALL,w:['sib'],h:'До 24 лет, очная форма'},
+{id:'ech',n:'Обучение ребёнка',g:'C',y:ALL,w:['k1','k2','k3','k4'],h:'До 24 лет, очно. Лимит один на ребёнка и на обоих родителей'},
+{id:'sp',n:'Спорт и фитнес',g:'A',y:ALL,w:['self','child18'],h:'Организация должна быть в перечне Минспорта'},
+{id:'npo',n:'Пенсионные взносы (НПО)',g:'N',y:ALL,w:['self','spouse','parent'],h:'За 2023–2024 в общем лимите, за 2025 в долгосрочных сбережениях'},
+{id:'dso',n:'Страхование жизни, договор до 2025 года',g:'A',y:ALL,w:S2,h:'Срок договора от 5 лет'},
+{id:'dsn',n:'Страхование жизни, договор с 2025 года',g:'AS',y:[2025],w:S2,h:'Калькулятор подберёт выгодный лимит. Указывайте каждый договор отдельно. Условия: срок от 5 лет, не больше трёх договоров. Можно ли делить договоры между двумя вычетами, уточните в налоговой.'},
+{id:'pds',n:'ПДС (программа долгосрочных сбережений)',g:'S',y:[2024,2025],w:S2},
+{id:'iis',n:'ИИС-3',g:'S',y:[2024,2025],w:['self']},
+{id:'ch',n:'Благотворительность',g:'D',y:ALL,w:['self']}];
+let Y=2025;
+const tax=(y,x)=>{let t=0,p=0;for(const[u,r]of R[y].b){if(x>p)t+=(Math.min(x,u)-p)*r;p=u}return t};
+
+function sync(d){
+ const t=T.find(x=>x.id===d.querySelector('.t').value),w=d.querySelector('.w'),c=d.querySelector('.c'),cw=w.value,cc=c.value;
+ w.innerHTML=t.w.map(k=>`<option value="${k}">${W[k]}</option>`).join('');
+ if(t.w.includes(cw))w.value=cw;
+ c.innerHTML=`<option value="A">Социальный вычет, общий лимит ${fmt(R[Y].lim)}</option><option value="S">Долгосрочные сбережения, лимит ${fmt(R[Y].sav)}</option>`;
+ if(cc)c.value=cc;
+ c.hidden=true;
+ d.querySelector('.h').textContent=t.h||'';
+}
+function fill(d){
+ const tv=d.querySelector('.t'),cur=tv.value,ts=T.filter(t=>t.y.includes(Y));
+ tv.innerHTML=ts.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
+ if(ts.some(t=>t.id===cur))tv.value=cur;
+ sync(d);
+}
+function addRow(){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML='<input class="n" maxlength="60" placeholder="Название, например: Обучение 1" aria-label="Название"><select class="t" aria-label="Вид расхода"></select><select class="w" aria-label="За кого"></select><select class="c" aria-label="Куда отнести" hidden></select><input class="a" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма"><div class="h"></div><button type="button" class="x">Удалить</button>';
+ d.querySelector('.t').addEventListener('change',()=>sync(d));
+ d.querySelector('.x').addEventListener('click',()=>d.remove());
+ $('#rows').appendChild(d);fill(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function setY(y){
+ Y=y;document.querySelectorAll('#years button').forEach(b=>b.classList.toggle('on',+b.dataset.y===y));
+ document.querySelectorAll('.row').forEach(fill);$('#out').hidden=true;
+}
+$('#years').innerHTML=[...ALL].reverse().map(y=>`<button type="button" data-y="${y}">${y}</button>`).join('');
+$('#years').addEventListener('click',e=>{if(e.target.dataset.y)setY(+e.target.dataset.y)});
+$('#add').addEventListener('click',addRow);
+
+// Each eligible contract goes wholly to one group; exact subset search.
+function optimizeFlexible(items, aRoom, sRoom){
+ const total=items.reduce((v,x)=>v+x.a,0);
+ const states=new Map([[0,null]]); let above=null;
+ for(let i=0;i<items.length;i++){
+  const amount=items[i].a;
+  for(const [sum,path] of [...states]){
+   const next=sum+amount, node={i,path};
+   if(next>aRoom){if(!above||next<above.sum)above={sum:next,path:node};}
+   else if(!states.has(next))states.set(next,node);
+  }
+ }
+ let best=-1,bestPath=null;
+ const consider=(sum,path)=>{const score=Math.min(sum,aRoom)+Math.min(total-sum,sRoom);if(score>best){best=score;bestPath=path;}};
+ for(const [sum,path] of states)consider(sum,path);
+ if(above)consider(above.sum,above.path);
+ const selected=new Set();for(let p=bestPath;p;p=p.path)selected.add(p.i);
+ items.forEach((x,i)=>x.c=selected.has(i)?'A':'S');
+ return best;
+}
+
+function go(){
+ const r=R[Y],inc=num($('#inc').value),paid=num($('#paid').value),out=$('#out');
+ out.hidden=false;
+ if(!inc){out.innerHTML='<p class="err">Укажите доход за год, облагаемый НДФЛ.</p>';return}
+ const it=[...document.querySelectorAll('.row')].map(d=>{const t=T.find(x=>x.id===d.querySelector('.t').value);
+  return{n:d.querySelector('.n').value.trim()||t.n,t,w:d.querySelector('.w').value,a:num(d.querySelector('.a').value),c:d.querySelector('.c').value}}).filter(x=>x.a>0);
+ const gk=x=>x.t.g==='AS'?x.c:x.t.g==='N'?(Y<2025?'A':'S'):x.t.g,G={};
+ [['std','Стандартные вычеты на детей'],['A','Социальные вычеты, общий лимит'],['C','Обучение детей'],['B','Дорогостоящее лечение'],['D','Благотворительность'],['S','Долгосрочные сбережения'],['P','Имущественные вычеты']]
+  .forEach(([k,n])=>G[k]={k,name:n,it:[],exp:0,acc:0,nt:[]});
+ const flexible=it.filter(x=>x.t.g==='AS');
+  const fixed=it.filter(x=>x.t.g!=='AS');
+  const fixedSum=k=>fixed.filter(x=>gk(x)===k).reduce((v,x)=>v+x.a,0);
+  optimizeFlexible(flexible,Math.max(0,r.lim-fixedSum('A')),Math.max(0,r.sav-fixedSum('S')));
+  it.forEach(x=>{const g=G[gk(x)];g.it.push(x);g.exp+=x.a});
+  if(flexible.length){for(const k of ['A','S']){const chosen=flexible.filter(x=>x.c===k);if(chosen.length)G[k].nt.push('Автоматическая оптимизация: сюда отнесены взносы по страхованию жизни '+fmt(chosen.reduce((v,x)=>v+x.a,0))+'.');}}
+ const over=(g,lim,txt)=>{g.acc=Math.min(g.exp,lim);if(g.exp>g.acc)g.nt.push(`Не принято ${fmt(g.exp-g.acc)}: ${txt}`)};
+ over(G.A,r.lim,`превышен общий лимит ${fmt(r.lim)}. Остаток на другой год не переносится.`);
+ if(it.some(x=>x.t.id==='dso'))G.A.nt.push('Страхование жизни по договорам до 2025 года: за взносы 2026 года вычет сейчас не предусмотрен, правила могут измениться.');
+ G.B.acc=G.B.exp;
+ const sums={};G.C.it.forEach(x=>sums[x.w]=(sums[x.w]||0)+x.a);
+ for(const k in sums){const a=Math.min(sums[k],r.kid);G.C.acc+=a;if(sums[k]>a)G.C.nt.push(`${W[k]}: не принято ${fmt(sums[k]-a)}, лимит ${fmt(r.kid)} один на двух родителей.`)}
+ over(G.D,.25*inc,'предел 25% дохода.');
+ over(G.S,r.sav,`превышен общий лимит ${fmt(r.sav)} на все долгосрочные сбережения вместе.`);
+ const n=+$('#kn').value,avg=num($('#kav').value);
+ if(n>0){const per=Array.from({length:n},(_,i)=>r.K[Math.min(i,2)]).reduce((a,b)=>a+b,0),m=avg?Math.min(12,Math.floor(r.thr/avg)):0;
+  G.std.exp=G.std.acc=per*m;
+  G.std.nt.push(avg?`Вычет ${fmt(per)} в месяц действует ${m} мес., пока доход с начала года не превысил ${fmt(r.thr)}. Если работодатель уже его предоставлял, повторно не заявляйте.`:'Укажите средний месячный доход, чтобы рассчитать вычет на детей.')}
+ const pp=num($('#pp').value),pi=num($('#pi').value);
+ const pu=num($('#pu').value),pv=num($('#pv').value);
+ G.P.exp=pp+pi;G.P.acc=Math.max(0,Math.min(pp,2e6-pu))+Math.max(0,Math.min(pi-pv,3e6-pv));
+ if(pu||pv)G.P.nt.push(`Учтено, что вычет уже использовался: остаток лимита ${fmt(Math.max(0,2e6-pu))} на покупку и ${fmt(Math.max(0,3e6-pv))} на проценты.`);
+ const kidWarn=(n>0&&!avg)?'<p class="nt">Вычет на детей не рассчитан: укажите средний месячный доход до налога.</p>':'';
+ let used=0;
+ const paidCap=$('#paid').value.trim()===''?Infinity:paid;
+ const order=['std','A','C','B','D','S','P'].map(k=>G[k]).filter(g=>g.exp>0);
+ order.forEach(g=>{
+  const d=Math.min(g.acc,inc-used);
+  if(d<g.acc)g.nt.push('Ограничено доходом за год.'+(g.k==='P'?` Остаток ${fmt(g.acc-d)} можно заявить в следующие годы.`:''));
+  used+=d;g.d=d;});
+ const base=inc-used,before=tax(Y,inc),after=tax(Y,base),saving=before-after,total=Math.min(saving,paidCap);
+ let lower=0;
+ const bands=r.b.map(([upper,rate])=>{const amount=Math.max(0,Math.min(inc,upper)-Math.max(base,lower));lower=upper;return {rate,amount,refund:amount*rate}}).filter(x=>x.amount>0).reverse();
+ const breakdown=`<div class="g"><h2>Как рассчитан возврат</h2><div class="li"><span>Доход до налогов</span><b>${fmt(inc)}</b></div><div class="li"><span>Всего принято к вычету</span><b>${fmt(used)}</b></div><div class="li"><span>Налоговая база после вычетов</span><b>${fmt(base)}</b></div><div class="li"><span>НДФЛ до вычетов (расчётный)</span><b>${fmt(before)}</b></div><div class="li"><span>НДФЛ после вычетов (расчётный)</span><b>${fmt(after)}</b></div>${bands.length?'<h3>Уменьшение налога по ставкам</h3>'+bands.map(x=>`<div class="li"><span>${fmt(x.amount)} × ${Math.round(x.rate*100)}%</span><b>${fmt(x.refund)}</b></div>`).join(''):''}<div class="li"><span>Расчётное уменьшение НДФЛ</span><b>${fmt(saving)}</b></div>${total<saving?`<p class="nt">Возврат ограничен указанным уплаченным НДФЛ: ${fmt(total)}.</p>`:''}${bands.length>1?'<p class="sm">Вычеты уменьшают общую налоговую базу: сначала часть дохода с более высокой ставкой, затем с более низкой. Ставка возврата не зависит от вида вычета.</p>':''}</div>`;
+ const ex=[
+  `Социальные вычеты, общий лимит ${fmt(r.lim)}: лечение, ДМС, спорт, своё обучение и обучение брата или сестры, страхование жизни по старым договорам${Y<2025?', взносы по НПО':''}.`,
+  `Отдельные лимиты: обучение детей (${fmt(r.kid)} на ребёнка), дорогостоящее лечение (без лимита), благотворительность (25% дохода).`,
+  r.sav?`Долгосрочные сбережения, общий лимит ${fmt(r.sav)} на все продукты вместе: ПДС, ИИС-3${Y===2025?', НПО, страхование жизни по новым договорам (по выбору)':''}.`:'',
+  'Имущественные вычеты: покупка до 2 000 000 ₽ и проценты по ипотеке до 3 000 000 ₽, остаток переносится на следующие годы.',
+  `Вычет на детей: помесячно, пока доход с начала года не превысил ${fmt(r.thr)}.`].filter(Boolean);
+ out.innerHTML=`<h2>Итог за ${Y} год</h2><p class="sm">По категориям показаны суммы, принятые к вычету (не возврат налога). Возврат рассчитывается по всем вычетам вместе.</p><ul class="ex">${ex.map(e=>`<li>${e}</li>`).join('')}</ul>${kidWarn}`+
+  (order.length?order.map(g=>`<div class="g"><div class="gh"><b>${g.name}</b><span>${fmt(g.d)}</span></div><div class="sm">${g.k==='std'?'Рассчитанный вычет':'Расходы'} ${fmt(g.exp)} · к вычету ${fmt(g.d)}</div>${g.it.map(x=>`<div class="li"><span>${esc(x.n)}</span><span>${fmt(x.a)}</span></div>`).join('')}${g.nt.map(t=>`<p class="nt">${t}</p>`).join('')}</div>`).join(''):'<p class="err">Добавьте хотя бы один расход, жильё или детей.</p>')+
+  breakdown+`<div class="tot"><span>Возврат НДФЛ за год</span><b>${fmt(total)}</b></div><p class="sm">Подать 3-НДФЛ за ${Y} год можно до 31.12.${Y+3}.</p><div class="btns noprint"><button type="button" id="cp">Скопировать список</button><button type="button" id="pr">Печать</button></div>`;
+ $('#cp').onclick=()=>{try{navigator.clipboard.writeText(out.innerText);$('#cp').textContent='Скопировано'}catch(e){}};
+ $('#pr').onclick=()=>window.print();
+ out.scrollIntoView({behavior:'smooth'});
+}
+document.addEventListener('focusin',e=>{
+ if(!e.target.matches('input,select'))return;
+ document.body.classList.add('kb');
+ setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),350);
+});
+document.addEventListener('focusout',()=>setTimeout(()=>{
+ if(!document.activeElement||!document.activeElement.matches('input,select'))document.body.classList.remove('kb');
+},150));
+$('#go').addEventListener('click',go);
+if(SHOW_CTA){const cta=$('#cta');cta.innerHTML=`<h2>Хотите вернуть максимум налогов?</h2><p>Помогу разобраться в вашей ситуации, найти дополнительные возможности для вычетов и понять, как выгоднее оформить их для всей семьи.</p><a class="cta-button" href="${CTA_URL}" target="_blank" rel="noopener noreferrer">Написать мне ВКонтакте →</a>`;cta.hidden=false;}
+setY(2025);addRow();
+</script>
+</body>
+</html>
